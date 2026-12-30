@@ -40,6 +40,14 @@ def show_usage():
     print(f"\n[usage] {usage['in']:,} in, {usage['out']:,} out, about ${cost:.5f}")
 
 
+def run_tool(name, args):
+    """Run a tool and return any bad call as text."""
+    try:
+        return TOOL_FUNCTIONS[name](**args)
+    except (KeyError, TypeError) as error:
+        return f"Error: bad tool call ({error!r})."
+
+
 def run_agent(messages):
     """Work on the latest message until the model gives a final answer."""
 
@@ -66,7 +74,7 @@ def run_agent(messages):
                     {
                         "type": "tool_result",
                         "tool_use_id": block.id,
-                        "content": TOOL_FUNCTIONS[block.name](**block.input),
+                        "content": run_tool(block.name, block.input),
                     }
                 )
         messages.append({"role": "user", "content": results})

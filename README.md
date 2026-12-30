@@ -52,7 +52,7 @@ You can reply to the agent after each answer. Press Enter on an empty line to qu
 | `read_file`   | Reads one of those files                                               |
 | `write_file`  | Shows a preview and saves only if you answer `y`                       |
 | `add_note`    | Adds one line to `notes.txt`, with an optional date, if you answer `y` |
-| `get_today`   | Returns today's weekday and date                                       |
+| `get_today`   | Returns today's date and the next six days                             |
 | `get_weather` | Gets a 7-day forecast from Open-Meteo                                  |
 
 ## Safety
