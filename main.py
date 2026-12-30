@@ -1,6 +1,6 @@
 import os
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import requests
@@ -22,6 +22,7 @@ How to work:
 - If the answer depends on the current day, call get_today. Never guess the date.
 - notes.txt is the source of truth. todo.md is only a copy made from it. Before adding a note, check that it isn't already there.
 - For weather, use get_weather. If I don't name a city and the notes don't either, ask me. Never guess the city.
+- Answer only what was asked. Don't add comments or facts that aren't from a tool or my notes.
 
 How to answer:
 - Start with the answer, in one or two sentences.
@@ -65,7 +66,7 @@ TOOLS = [
     },
     {
         "name": "get_today",
-        "description": "Get today's weekday and date. Use it for words like today, tomorrow or this week.",
+        "description": "Get today's date and the dates of the next six days. Use these dates, never work them out yourself.",
         "input_schema": {"type": "object", "properties": {}},
     },
     {
@@ -106,8 +107,10 @@ def is_allowed(file):
 
 
 def get_today():
-    """Return today's weekday and date."""
-    return date.today().strftime("%A, %Y-%m-%d")
+    """Return today's date and the six days after it."""
+    today = date.today()
+    days = [f"{today + timedelta(days=i):%A, %Y-%m-%d}" for i in range(7)]
+    return f"Today: {days[0]}\nNext days:\n" + "\n".join(days[1:])
 
 
 def read_file(path):
