@@ -7,6 +7,9 @@ from anthropic import Anthropic
 
 MODEL = "anthropic/claude-haiku-5.5"
 MAX_STEPS = 8
+PRICE_IN = 0.10  # USD per million tokens
+PRICE_OUT = 0.50
+usage = {"in": 0, "out": 0}
 PROJECT_DIR = Path(__file__).parent.resolve()
 SYSTEM_PROMPT = """
 You are a careful assistant for my personal notes.
@@ -163,6 +166,10 @@ TOOL_FUNCTIONS = {
     "add_note": add_note,
 }
 
+def show_usage():
+    """Print the tokens used and estimated cost so far."""
+    cost = (usage["in"] * PRICE_IN + usage["out"] * PRICE_OUT) / 1_000_000
+    print(f"\n[usage] {usage['in']:,} in, {usage['out']:,} out, about ${cost:.5f}")
 
 def run_agent(messages):
     """Work on the latest message until the model gives a final answer."""
@@ -175,6 +182,8 @@ def run_agent(messages):
             tools=TOOLS,
             messages=messages,
         )
+        usage["in"] += response.usage.input_tokens
+        usage["out"] += response.usage.output_tokens
         messages.append({"role": "assistant", "content": response.content})
 
         if response.stop_reason != "tool_use":
@@ -204,4 +213,5 @@ if __name__ == "__main__":
     while goal:
         messages.append({"role": "user", "content": goal})
         print(run_agent(messages))
+        show_usage()
         goal = input("\nYou (Enter to quit): ").strip()
