@@ -1,7 +1,7 @@
 import os
 import sys
-from pathlib import Path
 from datetime import date
+from pathlib import Path
 
 from anthropic import Anthropic
 
@@ -16,6 +16,7 @@ How to work:
 - Only read files that matter for the request.
 - If a note is unclear, say so instead of picking a meaning.
 - If the answer depends on the current day, call get_today. Never guess the date.
+- notes.txt is the source of truth. todo.md is only a copy made from it. Before adding a note, check that it isn't already there.
 
 How to answer:
 - Start with the answer, in one or two sentences.
@@ -61,6 +62,21 @@ TOOLS = [
         "name": "get_today",
         "description": "Get today's weekday and date. Use it for words like today, tomorrow or this week.",
         "input_schema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "add_note",
+        "description": "Add one new note to the end of notes.txt. Use this, not write_file, to add or remember something.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "The note, without the date"},
+                "due": {
+                    "type": "string",
+                    "description": "Due date as YYYY-MM-DD. Call get_today first to work it out. Leave out if there is no date.",
+                },
+            },
+            "required": ["text"],
+        },
     },
 ]
 
@@ -115,11 +131,36 @@ def write_file(path, content):
     return f"Saved {file.name}."
 
 
+def add_note(text, due=None):
+    """Add one line to notes.txt after the user approves it."""
+    line = " ".join(text.split())
+    if due:
+        try:
+            line += f" (due {date.fromisoformat(due):%A, %Y-%m-%d})"
+        except ValueError:
+            return "Error: due must be a real date like 2026-12-31."
+
+    print(f"\n--- add to notes.txt ---\n{line}\n---")
+    if input("Add this note? (y/n) ").strip().lower() != "y":
+        return (
+            "The user declined, so the note was not added. Do not call add_note "
+            "again. Tell the user it was not added and ask what to change."
+        )
+
+    file = PROJECT_DIR / "notes.txt"
+    old = file.read_text(encoding="utf-8") if file.exists() else ""
+    separator = "\n" if old and not old.endswith("\n") else ""
+    with file.open("a", encoding="utf-8") as notes:
+        notes.write(f"{separator}{line}\n")
+    return f"Added to notes.txt: {line}"
+
+
 TOOL_FUNCTIONS = {
     "read_file": read_file,
     "list_files": list_files,
     "write_file": write_file,
     "get_today": get_today,
+    "add_note": add_note,
 }
 
 
