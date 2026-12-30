@@ -3,6 +3,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import requests
 from anthropic import Anthropic
 
 MODEL = "anthropic/claude-haiku-5.5"
@@ -20,6 +21,7 @@ How to work:
 - If a note is unclear, say so instead of picking a meaning.
 - If the answer depends on the current day, call get_today. Never guess the date.
 - notes.txt is the source of truth. todo.md is only a copy made from it. Before adding a note, check that it isn't already there.
+- For weather, use get_weather. If I don't name a city and the notes don't either, ask me. Never guess the city.
 
 How to answer:
 - Start with the answer, in one or two sentences.
@@ -79,6 +81,20 @@ TOOLS = [
                 },
             },
             "required": ["text"],
+        },
+    },
+    {
+        "name": "get_weather",
+        "description": "Get the 7-day weather forecast for a city, starting today.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "type": "string",
+                    "description": "City name only, e.g. Düsseldorf",
+                }
+            },
+            "required": ["city"],
         },
     },
 ]
@@ -158,12 +174,57 @@ def add_note(text, due=None):
     return f"Added to notes.txt: {line}"
 
 
+def get_weather(city):
+    """Return a 7-day forecast for a city."""
+    try:
+        places = requests.get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": city, "count": 1},
+            timeout=10,
+        )
+        places.raise_for_status()
+        results = places.json().get("results")
+        if not results:
+            return f"Error: no place called {city} found."
+        place = results[0]
+
+        forecast = requests.get(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": place["latitude"],
+                "longitude": place["longitude"],
+                "daily": "temperature_2m_min,temperature_2m_max,"
+                "precipitation_probability_max,wind_speed_10m_max",
+                "timezone": "auto",
+                "forecast_days": 7,
+            },
+            timeout=10,
+        )
+        forecast.raise_for_status()
+        daily = forecast.json()["daily"]
+    except requests.RequestException:
+        return "Error: the weather service could not be reached."
+
+    lines = [
+        f"Forecast for {place['name']}, {place.get('country', 'unknown country')}:"
+    ]
+    for i, day in enumerate(daily["time"]):
+        lines.append(
+            f"{date.fromisoformat(day):%A, %Y-%m-%d}: "
+            f"{daily['temperature_2m_min'][i]} to {daily['temperature_2m_max'][i]} °C, "
+            f"rain chance {daily['precipitation_probability_max'][i]}%, "
+            f"wind up to {daily['wind_speed_10m_max'][i]} km/h"
+        )
+    return "\n".join(lines)
+
+
 TOOL_FUNCTIONS = {
     "read_file": read_file,
     "list_files": list_files,
     "write_file": write_file,
     "get_today": get_today,
     "add_note": add_note,
+    "get_weather": get_weather,
 }
 
 
