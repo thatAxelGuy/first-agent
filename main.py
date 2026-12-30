@@ -1,6 +1,7 @@
 import os
 import sys
 from pathlib import Path
+from datetime import date
 
 from anthropic import Anthropic
 
@@ -14,6 +15,7 @@ How to work:
 - Look at the files before you answer. Never guess what they contain.
 - Only read files that matter for the request.
 - If a note is unclear, say so instead of picking a meaning.
+- If the answer depends on the current day, call get_today. Never guess the date.
 
 How to answer:
 - Start with the answer, in one or two sentences.
@@ -55,12 +57,22 @@ TOOLS = [
             "required": ["path", "content"],
         },
     },
+    {
+        "name": "get_today",
+        "description": "Get today's weekday and date. Use it for words like today, tomorrow or this week.",
+        "input_schema": {"type": "object", "properties": {}},
+    },
 ]
 
 
 def is_allowed(file):
     """Allow only .txt and .md files inside the project folder."""
     return file.is_relative_to(PROJECT_DIR) and file.suffix in {".txt", ".md"}
+
+
+def get_today():
+    """Return today's weekday and date."""
+    return date.today().strftime("%A, %Y-%m-%d")
 
 
 def read_file(path):
@@ -107,6 +119,7 @@ TOOL_FUNCTIONS = {
     "read_file": read_file,
     "list_files": list_files,
     "write_file": write_file,
+    "get_today": get_today,
 }
 
 
