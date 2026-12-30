@@ -1,0 +1,53 @@
+# First Agent
+
+A small AI agent in one Python file. You give it a goal, and it decides which tools to use, reads your notes and answers. It asks before it saves anything.
+
+I wrote the agent loop without a framework to learn how agents work. This is a guided learning project, built with Claude as a tutor.
+
+## Setup
+
+You need [uv](https://docs.astral.sh/uv/) and an [OpenRouter](https://openrouter.ai) API key.
+
+```bash
+git clone https://github.com/thatAxelGuy/first-agent.git
+cd first-agent
+uv sync
+```
+
+Create a `.env` file in the project folder:
+
+```
+OPENROUTER_API_KEY=your-key-here
+```
+
+## Usage
+
+Add a `notes.txt` file with a few notes, then run:
+
+```bash
+uv run --env-file .env main.py "What do I need to do on Friday?"
+```
+
+You can reply to the agent after each answer. Press Enter on an empty line to quit.
+
+## Tools
+
+| Tool         | What it does                                           |
+| ------------ | ------------------------------------------------------ |
+| `list_files` | Lists the `.txt` and `.md` files in the project folder |
+| `read_file`  | Reads one of those files                               |
+| `write_file` | Shows a preview and saves only if you answer `y`       |
+
+## Safety
+
+- File access is limited to `.txt` and `.md` files in the project folder, so the agent can't open `.env`.
+- Nothing is saved without approval.
+- A step limit stops the agent from looping forever.
+
+File contents are sent to the model through OpenRouter, so don't use it with sensitive notes.
+
+## What I learned
+
+- **Limits belong in code.** When asked, the model did try to open `.env`. The tool blocked it.
+- **Tool results steer the model.** After I declined a save, it asked again until the result told it not to retry.
+- **A confident answer can be wrong.** It once made up a reason for the order of my to-do list. Clearer rules in the prompt fixed the order.
