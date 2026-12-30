@@ -16,7 +16,7 @@ uv sync
 
 Create a `.env` file in the project folder:
 
-```
+```dotenv
 OPENROUTER_API_KEY=your-key-here
 ```
 
@@ -50,4 +50,4 @@ File contents are sent to the model through OpenRouter, so don't use it with sen
 
 - **Limits belong in code.** When asked, the model did try to open `.env`. The tool blocked it.
 - **Tool results steer the model.** After I declined a save, it asked again until the result told it not to retry.
-- **A confident answer can be wrong.** It once made up a reason for the order of my to-do list. Clearer rules in the prompt fixed the order.
+- **A confident answer can be wrong.** It once made up a reason for the order of my to-do list, so I check its answers against the source.
