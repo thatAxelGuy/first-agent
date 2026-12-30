@@ -6,7 +6,7 @@
 ![uv](https://img.shields.io/badge/packages-uv-DE5FE9?logo=uv&logoColor=white)
 ![Ruff](https://img.shields.io/badge/lint-Ruff-D7FF64?logo=ruff&logoColor=black)
 
-A small AI agent in one Python file. You give it a goal, and it decides which tools to use, reads your notes and answers. It asks before it saves anything.
+A small AI agent in Python. You give it a goal, and it decides which tools to use, reads your notes and answers. It asks before it saves anything.
 
 I wrote the agent loop without a framework to learn how agents work. This is a guided learning project, built with Claude as a tutor.
 
