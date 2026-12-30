@@ -166,10 +166,12 @@ TOOL_FUNCTIONS = {
     "add_note": add_note,
 }
 
+
 def show_usage():
     """Print the tokens used and estimated cost so far."""
     cost = (usage["in"] * PRICE_IN + usage["out"] * PRICE_OUT) / 1_000_000
     print(f"\n[usage] {usage['in']:,} in, {usage['out']:,} out, about ${cost:.5f}")
+
 
 def run_agent(messages):
     """Work on the latest message until the model gives a final answer."""

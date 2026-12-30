@@ -31,18 +31,28 @@ OPENROUTER_API_KEY=your-key-here
 Add a `notes.txt` file with a few notes, then run:
 
 ```bash
-uv run --env-file .env main.py "What do I need to do on Friday?"
+uv run --env-file .env main.py "What's due this week?"
 ```
 
-You can reply to the agent after each answer. Press Enter on an empty line to quit.
+You can also add notes by asking:
+
+```bash
+uv run --env-file .env main.py "Remind me to buy gas for the stove tomorrow."
+```
+
+This saves a note with the date. It doesn't send an alert.
+
+You can reply to the agent after each answer. Press Enter on an empty line to quit. After each answer, it shows the tokens used and the estimated cost so far.
 
 ## Tools
 
-| Tool         | What it does                                           |
-| ------------ | ------------------------------------------------------ |
-| `list_files` | Lists the `.txt` and `.md` files in the project folder |
-| `read_file`  | Reads one of those files                               |
-| `write_file` | Shows a preview and saves only if you answer `y`       |
+| Tool         | What it does                                                           |
+| ------------ | ---------------------------------------------------------------------- |
+| `list_files` | Lists the `.txt` and `.md` files in the project folder                 |
+| `read_file`  | Reads one of those files                                               |
+| `write_file` | Shows a preview and saves only if you answer `y`                       |
+| `add_note`   | Adds one line to `notes.txt`, with an optional date, if you answer `y` |
+| `get_today`  | Returns today's weekday and date                                       |
 
 ## Safety
 
@@ -57,3 +67,4 @@ File contents are sent to the model through OpenRouter, so don't use it with sen
 - **Limits belong in code.** When asked, the model did try to open `.env`. The tool blocked it.
 - **Tool results steer the model.** After I declined a save, it asked again until the result told it not to retry.
 - **A confident answer can be wrong.** It once made up a reason for the order of my to-do list, so I check its answers against the source.
+- **The model doesn't know what day it is.** It needs a tool for that. It works out due dates itself, so Python checks that each date is real and shows the weekday before I approve it.
