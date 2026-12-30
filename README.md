@@ -69,3 +69,7 @@ File contents are sent to the model through OpenRouter, so don't use it with sen
 - **Tool results steer the model.** After I declined a save, it asked again until the result told it not to retry.
 - **A confident answer can be wrong.** It once made up a reason for the order of my to-do list, so I check its answers against the source.
 - **The model doesn't know what day it is.** It needs a tool for that. It works out due dates itself, so Python checks that each date is real and shows the weekday before I approve it.
+
+## Credits
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
