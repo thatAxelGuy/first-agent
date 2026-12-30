@@ -1,0 +1,153 @@
+import os
+import sys
+from pathlib import Path
+
+from anthropic import Anthropic
+
+MODEL = "anthropic/claude-haiku-5.5"
+MAX_STEPS = 8
+PROJECT_DIR = Path(__file__).parent.resolve()
+SYSTEM_PROMPT = """
+You are a careful assistant for my personal notes.
+
+How to work:
+- Look at the files before you answer. Never guess what they contain.
+- Only read files that matter for the request.
+- If a note is unclear, say so instead of picking a meaning.
+
+How to answer:
+- Start with the answer, in one or two sentences.
+- Name the file each fact came from, like this: (notes.txt)
+- If the notes don't contain the answer, say "That's not in your notes."
+"""
+
+client = Anthropic(
+    base_url="https://openrouter.ai/api",
+    auth_token=os.environ["OPENROUTER_API_KEY"],
+)
+
+TOOLS = [
+    {
+        "name": "read_file",
+        "description": "Read a .txt or .md file from the project folder.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "File name, e.g. notes.txt"}
+            },
+            "required": ["path"],
+        },
+    },
+    {
+        "name": "list_files",
+        "description": "List the .txt and .md files in the project folder.",
+        "input_schema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "write_file",
+        "description": "Save text to a .txt or .md file in the project folder. Replaces the file if it exists.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "File name, e.g. todo.md"},
+                "content": {"type": "string", "description": "The full text to save"},
+            },
+            "required": ["path", "content"],
+        },
+    },
+]
+
+
+def is_allowed(file):
+    """Allow only .txt and .md files inside the project folder."""
+    return file.is_relative_to(PROJECT_DIR) and file.suffix in {".txt", ".md"}
+
+
+def read_file(path):
+    """Return the text of a .txt or .md file in the project folder."""
+    file = (PROJECT_DIR / path).resolve()
+    if not is_allowed(file):
+        return "Error: only .txt and .md files in the project folder are allowed."
+    try:
+        return file.read_text(encoding="utf-8") or "(This file is empty.)"
+    except FileNotFoundError:
+        return "Error: file not found."
+    except (OSError, UnicodeDecodeError) as error:
+        return f"Error: {error}"
+
+
+def list_files():
+    """Return the names of the .txt and .md files in the project folder."""
+    names = [f.name for f in PROJECT_DIR.iterdir() if f.suffix in {".txt", ".md"}]
+    return "\n".join(sorted(names)) or "No files found."
+
+
+def write_file(path, content):
+    """Save text to a file after the user approves it."""
+    file = (PROJECT_DIR / path).resolve()
+    if not is_allowed(file):
+        return "Error: only .txt and .md files in the project folder are allowed."
+
+    action = "OVERWRITE" if file.exists() else "create"
+    print(f"\n--- {action} {file.name} ---\n{content}\n---")
+    if input("Save this file? (y/n) ").strip().lower() != "y":
+        return (
+            "The user declined, so the file was not saved. Do not call write_file "
+            "again. Tell the user it was not saved and ask what to change."
+        )
+
+    try:
+        file.write_text(content, encoding="utf-8")
+    except OSError as error:
+        return f"Error: could not save the file ({error.strerror})."
+    return f"Saved {file.name}."
+
+
+TOOL_FUNCTIONS = {
+    "read_file": read_file,
+    "list_files": list_files,
+    "write_file": write_file,
+}
+
+
+def run_agent(messages):
+    """Work on the latest message until the model gives a final answer."""
+
+    for _ in range(MAX_STEPS):
+        response = client.messages.create(
+            model=MODEL,
+            max_tokens=4000,
+            system=SYSTEM_PROMPT,
+            tools=TOOLS,
+            messages=messages,
+        )
+        messages.append({"role": "assistant", "content": response.content})
+
+        if response.stop_reason != "tool_use":
+            return "".join(b.text for b in response.content if b.type == "text")
+
+        results = []
+        for block in response.content:
+            if block.type == "tool_use":
+                print(f"[tool] {block.name}({block.input})")
+                results.append(
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": block.id,
+                        "content": TOOL_FUNCTIONS[block.name](**block.input),
+                    }
+                )
+        messages.append({"role": "user", "content": results})
+
+    return "Stopped: too many steps."
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit('Usage: main.py "your goal"')
+    messages = []
+    goal = sys.argv[1]
+    while goal:
+        messages.append({"role": "user", "content": goal})
+        print(run_agent(messages))
+        goal = input("\nYou (Enter to quit): ").strip()
